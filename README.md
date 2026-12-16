@@ -1,6 +1,6 @@
 # MSP430_Thyone-e
 
-Bare-metal firmware for an **MSP430FR2433** host paired with a Würth Elektronik **Thyone-e** radio module.
+Bare-metal firmware for an **MSP430FR2433** host paired with a Würth Elektronik **Thyone-e** radio module (article **2612011021000**).
 
 | Item | Value |
 | --- | --- |
@@ -25,9 +25,29 @@ Bare-metal firmware for an **MSP430FR2433** host paired with a Würth Elektronik
 
 | File | Role |
 | --- | --- |
-| `src/main.c` | Entry: `board_init()`, brief green blink, LPM0 idle |
-| `src/board.c` | Clock, GPIO, ADC, and UCA1 init |
+| `src/main.c` | Entry: `board_init()`, green blink, demo `thyone_send_u16x8()` |
+| `src/board.c` | Clock, GPIO, ADC, UCA1 init + blocking UART write |
 | `src/board.h` | Public board API |
+| `src/thyone.c` / `src/thyone.h` | Thyone-e command-mode TX |
+
+## Thyone-e send API
+
+Framing follows UM_Thyone-e_2612011021000 §7.2:
+
+`STX 0x02 | CMD | LENGTH (LE) | PAYLOAD | CS` where `CS` is the XOR of all preceding bytes.
+
+```c
+#include "thyone.h"
+
+uint16_t values[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+thyone_send_u16x8(values); /* CMD_BROADCAST_DATA_REQ (0x06) */
+
+/* Or pick the addressing mode explicitly: */
+thyone_send_u16x8_cmd(THYONE_CMD_UNICAST_DATA_REQ, values);   /* 0x04 */
+thyone_send_u16x8_cmd(THYONE_CMD_MULTICAST_DATA_REQ, values); /* 0x05 */
+```
+
+The eight `uint16_t` values are packed **little-endian** into a 16-byte radio payload (within the 224-byte max). The call is blocking on UCA1 TX only; it does not wait for `CMD_DATA_CNF` / `CMD_TXCOMPLETE_RSP`.
 
 ## Build
 
@@ -41,11 +61,13 @@ make SUPPORT_FILE_DIRECTORY=/path/to/msp430-gcc-support-files/include
 
 Output: `build/msp430_thyone_e.elf`.
 
-CCS: create an empty MSP430FR2433 project and add `src/main.c` and `src/board.c`.
+CCS: create an empty MSP430FR2433 project and add `src/main.c`, `src/board.c`, and `src/thyone.c`.
 
 ## Assumptions
 
 - **LED polarity:** active high (pin high → LED on). Invert in `board_led_*` if the board sinks LEDs.
 - **UART baud:** 115200 8N1 to match the Thyone-e command interface default.
 - **ADC:** single-ended A0 vs AVCC; sample-and-hold 16 ADCCLK cycles.
+- **Thyone-e default TX:** `thyone_send_u16x8()` uses broadcast (`0x06`); unicast/multicast need module user settings (`MAC_DEST_ADDRESS` / `MAC_GROUP_ID`).
+- **Payload endianness:** little-endian uint16 (same as MSP430 and Würth length fields).
 - Unused pins are driven low as outputs to avoid floating inputs.

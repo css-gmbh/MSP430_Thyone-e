@@ -133,6 +133,25 @@ uint16_t board_adc_read_a0(void)
     return ADCMEM0;
 }
 
+void board_uart_write(const uint8_t *data, uint16_t len)
+{
+    uint16_t i;
+
+    if ((data == 0) || (len == 0U)) {
+        return;
+    }
+
+    for (i = 0U; i < len; i++) {
+        while ((UCA1IFG & UCTXIFG) == 0) {
+        }
+        UCA1TXBUF = data[i];
+    }
+
+    /* Wait until the shift register is empty so the last stop bit is out. */
+    while ((UCA1STATW & UCBUSY) != 0) {
+    }
+}
+
 void board_init(void)
 {
     WDTCTL = WDTPW | WDTHOLD;

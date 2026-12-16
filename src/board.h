@@ -29,6 +29,12 @@ void board_led_red(uint8_t on);
 uint16_t board_adc_read_a0(void);
 
 /*
+ * Blocking write on eUSCI_A1 (Thyone-e UART). Returns after the last stop bit.
+ * Call only after board_init().
+ */
+void board_uart_write(const uint8_t *data, uint16_t len);
+
+/*
  * Stop the watchdog, set clocks, configure GPIO / ADC / UART, then clear
  * LOCKLPM5. Safe to call once from main before enabling interrupts.
  */

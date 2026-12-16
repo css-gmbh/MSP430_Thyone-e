@@ -21,7 +21,7 @@ ifneq ($(SUPPORT_FILE_DIRECTORY),)
   LDFLAGS += -L$(SUPPORT_FILE_DIRECTORY) -T $(MCU).ld
 endif
 
-SRCS := src/main.c src/board.c
+SRCS := src/main.c src/board.c src/thyone.c
 OBJS := $(SRCS:src/%.c=build/%.o)
 DEPS := $(OBJS:.o=.d)
 
